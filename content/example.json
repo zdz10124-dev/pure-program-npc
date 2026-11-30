@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "world_version": "example-1",
+  "limits": {
+    "input_codepoints": 80,
+    "output_codepoints": 80,
+    "memory_events_per_npc": 8,
+    "world_events": 128,
+    "recent_turns": 32
+  },
+  "clock": {
+    "day": 1,
+    "slot": "morning",
+    "slots": ["morning", "afternoon", "evening", "night"]
+  },
+  "facts": {
+    "weather": "todo"
+  },
+  "events": [
+    {
+      "id": "event-1",
+      "npc_id": "npc-1",
+      "day": 1,
+      "slot": "morning",
+      "activity": "work",
+      "location": "location-1",
+      "reason": "schedule"
+    }
+  ],
+  "intent_rules": [
+    {"intent": "greet", "phrases": ["你好", "您好"]},
+    {"intent": "ask_activity", "phrases": ["在干嘛", "在做什么", "做什么", "忙什么"]},
+    {"intent": "ask_location", "phrases": ["在哪里", "在哪", "去了哪", "去哪里"]},
+    {"intent": "ask_belief", "phrases": ["天气怎么样", "天气如何"]},
+    {"intent": "request_rest", "phrases": ["休息一下", "去休息", "睡觉"]},
+    {"intent": "goodbye", "phrases": ["再见", "拜拜"]}
+  ],
+  "topic_rules": [
+    {"fact": "weather", "keywords": ["天气"]}
+  ],
+  "npcs": [
+    {
+      "id": "npc-1",
+      "display_name": "todo",
+      "traits": {"warmth": 60, "candor": 50},
+      "state": {"energy": 65, "mood": 50, "activity": "work", "location": "location-1"},
+      "known_events": ["event-1"],
+      "beliefs": [
+        {"fact": "weather", "value": "todo", "source": "initial"}
+      ],
+      "schedule": [
+        {"day": 0, "slot": "morning", "activity": "work", "location": "location-1", "priority": 50},
+        {"day": 0, "slot": "afternoon", "activity": "work", "location": "location-1", "priority": 50},
+        {"day": 0, "slot": "evening", "activity": "rest", "location": "location-2", "priority": 40},
+        {"day": 0, "slot": "night", "activity": "sleep", "location": "location-2", "priority": 80}
+      ]
+    }
+  ],
+  "responses": {
+    "greet.answer": ["todo"],
+    "goodbye.answer": ["todo"],
+    "ask_activity.answer": ["todo"],
+    "ask_location.answer": ["todo"],
+    "ask_belief.answer": ["todo"],
+    "request_rest.accept": ["todo"],
+    "request_rest.refuse": ["todo"],
+    "request_rest.already_rest": ["todo"],
+    "unknown.intent": ["todo"],
+    "unknown.memory": ["todo"],
+    "unknown.belief": ["todo"],
+    "unsupported.language": ["todo"],
+    "unsupported.negation": ["todo"],
+    "unsupported.time": ["todo"],
+    "unsupported.input": ["todo"],
+    "ambiguous.intent": ["todo"],
+    "error.output": ["todo"]
+  }
+}

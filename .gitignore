@@ -1,0 +1,9 @@
+.vs/
+.vscode/
+build/
+out/
+authoring/out/
+*.user
+*.suo
+*.pdb
+*.ilk
