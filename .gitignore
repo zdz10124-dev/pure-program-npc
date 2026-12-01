@@ -3,6 +3,8 @@
 build/
 out/
 authoring/out/
+__pycache__/
+*.pyc
 *.user
 *.suo
 *.pdb

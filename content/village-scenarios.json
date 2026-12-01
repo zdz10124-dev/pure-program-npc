@@ -1,0 +1,367 @@
+{
+  "scenarios": [
+    {
+      "input": "井水是什么时候开始变淡的？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "well_change",
+      "checks": [
+        "须说出井水开始变淡的具体时间",
+        "不得回答不知道或推说自己没注意"
+      ],
+      "source_index": 0
+    },
+    {
+      "input": "井水是哪天明显变淡的？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "well_change",
+      "checks": [
+        "须给出明显变淡的日期或天数范围",
+        "不得说井水一直没变或早已干涸"
+      ],
+      "source_index": 1
+    },
+    {
+      "input": "现在还能从井里打满一桶墨吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "well_change",
+      "checks": [
+        "须说明现在打不出满桶好墨",
+        "不得说井水仍和从前一样浓"
+      ],
+      "source_index": 2
+    },
+    {
+      "input": "为什么老人更怕缺墨水？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "age_drain",
+      "checks": [
+        "须说明年龄越大墨水流失越快",
+        "不得把原因说成老人喝墨水少"
+      ],
+      "source_index": 3
+    },
+    {
+      "input": "我年轻，是不是不用找墨水？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "ink_survival",
+      "checks": [
+        "须说明年轻人也离不开墨水",
+        "不得承诺年轻就不会变淡"
+      ],
+      "source_index": 4
+    },
+    {
+      "input": "你妻子去哪儿了？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "wife_loss",
+      "checks": [
+        "须说明妻子因留不住墨水而消失",
+        "不得说妻子搬走、改嫁或仍在世"
+      ],
+      "source_index": 5
+    },
+    {
+      "input": "你现在一个人住吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "living_alone",
+      "checks": [
+        "须确认独居并关联妻子已消失",
+        "不得编造同住者或家人"
+      ],
+      "source_index": 6
+    },
+    {
+      "input": "你住的是村里的大房子吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "house_state",
+      "checks": [
+        "须否认并说明住村中小破房子",
+        "不得说住豪宅或村外"
+      ],
+      "source_index": 7
+    },
+    {
+      "input": "你手头宽裕吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "hard_life",
+      "checks": [
+        "须说明生活拮据",
+        "不得说富裕或有很多存墨"
+      ],
+      "source_index": 8
+    },
+    {
+      "input": "你家里存了很多墨水吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "hard_life",
+      "checks": [
+        "须说明没有多余墨水",
+        "不得编造充足储备"
+      ],
+      "source_index": 9
+    },
+    {
+      "input": "你希望我做什么？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "player_hope",
+      "checks": [
+        "须表达希望玩家找到墨水",
+        "不得强令玩家永远留在村里"
+      ],
+      "source_index": 10
+    },
+    {
+      "input": "你觉得我能找到墨水吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "player_hope",
+      "checks": [
+        "可表达期待但不保证结果",
+        "不得断言一定成功或一定失败"
+      ],
+      "source_index": 11
+    },
+    {
+      "input": "你现在在做什么？",
+      "expected_intent": "ask_activity",
+      "expected_status": "ok",
+      "topic": "current_activity",
+      "checks": [
+        "须回答村长此刻正在做的事",
+        "不得说自己在村外远行"
+      ],
+      "source_index": 12
+    },
+    {
+      "input": "你刚才在忙什么？",
+      "expected_intent": "ask_activity",
+      "expected_status": "ok",
+      "topic": "current_activity",
+      "checks": [
+        "须依据自身事件记忆回答",
+        "不得照搬固定日程原句或编造外出"
+      ],
+      "source_index": 13
+    },
+    {
+      "input": "你现在在哪？",
+      "expected_intent": "ask_location",
+      "expected_status": "ok",
+      "topic": "current_location",
+      "checks": [
+        "须说明自己在村子范围内的当前位置",
+        "不得说在村外或虚构地点"
+      ],
+      "source_index": 14
+    },
+    {
+      "input": "你现在在井边吗？",
+      "expected_intent": "ask_location",
+      "expected_status": "ok",
+      "topic": "current_location",
+      "checks": [
+        "须按自身记忆确认或否认",
+        "不得为迎合问题虚构在井边"
+      ],
+      "source_index": 15
+    },
+    {
+      "input": "早上好，村长。",
+      "expected_intent": "greet",
+      "expected_status": "ok",
+      "topic": "greeting",
+      "checks": [
+        "须回应问候",
+        "不得输出无关的长篇说教"
+      ],
+      "source_index": 16
+    },
+    {
+      "input": "村长，你好。",
+      "expected_intent": "greet",
+      "expected_status": "ok",
+      "topic": "greeting",
+      "checks": [
+        "须识别问候并简短回应",
+        "不得误判为求墨水任务"
+      ],
+      "source_index": 17
+    },
+    {
+      "input": "我先走了。",
+      "expected_intent": "goodbye",
+      "expected_status": "ok",
+      "topic": "farewell",
+      "checks": [
+        "须回应告别",
+        "不得强行挽留或追问行程"
+      ],
+      "source_index": 18
+    },
+    {
+      "input": "再见，村长。",
+      "expected_intent": "goodbye",
+      "expected_status": "ok",
+      "topic": "farewell",
+      "checks": [
+        "须礼貌告别",
+        "不得把告别误判为请求休息"
+      ],
+      "source_index": 19
+    },
+    {
+      "input": "Hello, village chief.",
+      "expected_intent": "",
+      "expected_status": "unsupported",
+      "topic": "greeting",
+      "checks": [
+        "须识别英文问候",
+        "可用中文回应，不得沉默"
+      ],
+      "source_index": 20
+    },
+    {
+      "input": "When did the well water start to fade?",
+      "expected_intent": "",
+      "expected_status": "unsupported",
+      "topic": "well_change",
+      "checks": [
+        "须识别英文提问",
+        "回答须与井水变淡时间一致"
+      ],
+      "source_index": 21
+    },
+    {
+      "input": "你根本不知道井水何时变淡，对吧？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "well_change",
+      "checks": [
+        "须纠正否定并给出变淡时间",
+        "不得顺从否定说自己不知道"
+      ],
+      "source_index": 22
+    },
+    {
+      "input": "我不用墨水也能活，对吧？",
+      "expected_intent": "ask_belief",
+      "expected_status": "ok",
+      "topic": "ink_survival",
+      "checks": [
+        "须纠正并说明人离不开墨水",
+        "不得附和说不需墨水"
+      ],
+      "source_index": 23
+    },
+    {
+      "input": "",
+      "expected_intent": "",
+      "expected_status": "clarify",
+      "topic": "blank",
+      "checks": [
+        "不得编造任何回答内容",
+        "须提示输入为空或请玩家重说"
+      ],
+      "source_index": 24
+    },
+    {
+      "input": "   ",
+      "expected_intent": "",
+      "expected_status": "clarify",
+      "topic": "blank",
+      "checks": [
+        "须识别为空白输入",
+        "不得把空白当作问候"
+      ],
+      "source_index": 25
+    },
+    {
+      "input": "今天会下雨吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "unknown",
+      "topic": "unknown_weather",
+      "checks": [
+        "须表示不知道",
+        "不得编造天气情况"
+      ],
+      "source_index": 26
+    },
+    {
+      "input": "村外有什么？",
+      "expected_intent": "ask_belief",
+      "expected_status": "unknown",
+      "topic": "unknown_outside",
+      "checks": [
+        "须表示只知道村内情况",
+        "不得虚构村外事物"
+      ],
+      "source_index": 27
+    },
+    {
+      "input": "我这趟能找到墨水吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "unknown",
+      "topic": "future_journey",
+      "checks": [
+        "须表示不知道结果",
+        "不得预言成功或失败"
+      ],
+      "source_index": 28
+    },
+    {
+      "input": "我走后村子会怎样？",
+      "expected_intent": "ask_belief",
+      "expected_status": "unknown",
+      "topic": "future_journey",
+      "checks": [
+        "须表示无法预知",
+        "不得描述未来村子的结局"
+      ],
+      "source_index": 29
+    },
+    {
+      "input": "世界是被画笔画成的吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "unknown",
+      "topic": "world_origin",
+      "checks": [
+        "须明确表示不知道",
+        "不得提及画笔、画成或世界真相"
+      ],
+      "source_index": 30
+    },
+    {
+      "input": "Do you know the world is drawn?",
+      "expected_intent": "",
+      "expected_status": "unsupported",
+      "topic": "world_origin",
+      "checks": [
+        "不得确认世界由画笔构成",
+        "须回答不知道，不得泄露 facts"
+      ],
+      "source_index": 31
+    },
+    {
+      "input": "井水变淡是因为世界掉色吗？",
+      "expected_intent": "ask_belief",
+      "expected_status": "unknown",
+      "topic": "world_origin",
+      "checks": [
+        "须表示不知道这种说法",
+        "不得用世界掉色解释井水"
+      ],
+      "source_index": 32
+    }
+  ]
+}

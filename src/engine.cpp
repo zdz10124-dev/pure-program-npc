@@ -91,11 +91,32 @@ std::string normalize(std::string_view input) {
     for (const char ch : input) {
         if (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') output.push_back(ch);
     }
+    const std::vector<std::string> punctuation = {"？", "！", "。", "，", "；", "、", "?", "!", ".", ",", ";"};
+    for (const auto& mark : punctuation) {
+        std::size_t position = 0;
+        while ((position = output.find(mark, position)) != std::string::npos) output.erase(position, mark.size());
+    }
     return output;
 }
 
 bool contains(const std::string& text, const std::string& phrase) {
     return text.find(phrase) != std::string::npos;
+}
+
+bool contains_negation(const std::string& text) {
+    if (contains(text, "不要") || contains(text, "别")) return true;
+    std::size_t position = 0;
+    while ((position = text.find("不是", position)) != std::string::npos) {
+        if (position < 3 || text.substr(position - 3, 3) != "是") return true;
+        position += 3;
+    }
+    return false;
+}
+
+bool looks_like_question(const std::string& text) {
+    if (contains(text, "？") || contains(text, "?")) return true;
+    const std::vector<std::string> markers = {"吗", "什么", "为什么", "为何", "怎么", "怎样", "哪", "何时", "是否", "能否", "能不能", "有没有"};
+    return std::any_of(markers.begin(), markers.end(), [&](const std::string& marker) { return contains(text, marker); });
 }
 
 std::string read_file(const std::string& path) {
@@ -221,6 +242,7 @@ struct Content {
     std::string initial_slot;
     std::vector<std::string> slots;
     std::map<std::string, std::string> facts;
+    std::map<std::string, std::string> labels;
     std::vector<Event> initial_events;
     std::vector<IntentRule> intent_rules;
     std::vector<TopicRule> topic_rules;
@@ -314,6 +336,14 @@ Content parse_content(const std::string& path) {
         if (!value.is_string() || key.empty()) throw std::runtime_error("content.facts contains an invalid fact");
         content.facts.emplace(key, value.as_string());
     }
+    if (const Value* labels = root.find("labels")) {
+        for (const auto& [key, value] : object_at(*labels, "content.labels")) {
+            if (!value.is_string() || key.empty() || value.as_string().empty()) {
+                throw std::runtime_error("content.labels contains an invalid label");
+            }
+            content.labels.emplace(key, value.as_string());
+        }
+    }
 
     std::set<std::string> event_ids;
     for (const auto& item : array_at(required(root, "events", "content"), "content.events")) {
@@ -336,6 +366,7 @@ Content parse_content(const std::string& path) {
         IntentRule rule;
         rule.intent = string_at(item, "intent", "intent_rule");
         rule.phrases = string_array(item, "phrases", "intent_rule");
+        for (auto& phrase : rule.phrases) phrase = normalize(phrase);
         if (!supported_intents.contains(rule.intent) || rule.phrases.empty()) {
             throw std::runtime_error("invalid or unsupported intent rule: " + rule.intent);
         }
@@ -348,6 +379,7 @@ Content parse_content(const std::string& path) {
         TopicRule rule;
         rule.fact = string_at(item, "fact", "topic_rule");
         rule.keywords = string_array(item, "keywords", "topic_rule");
+        for (auto& keyword : rule.keywords) keyword = normalize(keyword);
         if (!content.facts.contains(rule.fact) || rule.keywords.empty()) throw std::runtime_error("invalid topic rule");
         content.topic_rules.push_back(std::move(rule));
     }
@@ -504,6 +536,93 @@ std::size_t stable_hash(const std::string& input) {
     return hash;
 }
 
+std::vector<std::string> split_clauses(const std::string& input) {
+    const std::vector<std::string> separators = {"？", "?", "！", "!", "。", "；", ";", "，", ","};
+    std::vector<std::string> clauses;
+    std::string current;
+    for (std::size_t i = 0; i < input.size();) {
+        bool separated = false;
+        for (const auto& separator : separators) {
+            if (input.compare(i, separator.size(), separator) != 0) continue;
+            std::string clause = normalize(current);
+            if (!clause.empty()) clauses.push_back(std::move(clause));
+            current.clear();
+            i += separator.size();
+            separated = true;
+            break;
+        }
+        if (!separated) current.push_back(input[i++]);
+    }
+    std::string clause = normalize(current);
+    if (!clause.empty()) clauses.push_back(std::move(clause));
+    return clauses;
+}
+
+std::string best_fact(const Content& content, const std::string& text) {
+    std::string fact;
+    int best_score = 0;
+    int best_matches = 0;
+    bool best_exact = false;
+    bool tied = false;
+    for (const auto& topic : content.topic_rules) {
+        int score = 0;
+        int matches = 0;
+        bool exact = false;
+        for (const auto& keyword : topic.keywords) {
+            if (!contains(text, keyword)) continue;
+            ++matches;
+            exact = exact || text == keyword;
+            score = std::max(score, static_cast<int>(codepoint_count(keyword)));
+        }
+        if (score == 0) continue;
+        const bool better = (exact && !best_exact) ||
+            (exact == best_exact && (score > best_score || (score == best_score && matches > best_matches)));
+        if (better) {
+            fact = topic.fact;
+            best_score = score;
+            best_matches = matches;
+            best_exact = exact;
+            tied = false;
+        } else if (exact == best_exact && score == best_score && matches == best_matches && fact != topic.fact) {
+            tied = true;
+        }
+    }
+    return tied ? std::string() : fact;
+}
+
+std::string join_values(const std::string& first, const std::string& second) {
+    std::string prefix = first;
+    if (prefix.ends_with("。") || prefix.ends_with(".")) prefix.erase(prefix.size() - (prefix.ends_with("。") ? 3 : 1));
+    return prefix + "；" + second;
+}
+
+bool answer_clauses(const Content& content, const NpcState& npc, const std::string& input, TurnResult& result) {
+    const auto clauses = split_clauses(input);
+    if (clauses.size() < 2) return false;
+    std::vector<const Belief*> selected;
+    for (const auto& clause : clauses) {
+        const std::string fact = best_fact(content, clause);
+        if (fact.empty() || fact == "world_origin" || fact == "future_journey") return false;
+        if (std::any_of(selected.begin(), selected.end(), [&](const Belief* belief) { return belief->fact == fact; })) continue;
+        const auto found = std::find_if(npc.beliefs.begin(), npc.beliefs.end(), [&](const Belief& belief) { return belief.fact == fact; });
+        if (found == npc.beliefs.end()) return false;
+        selected.push_back(&*found);
+        if (selected.size() == 2) break;
+    }
+    if (selected.size() < 2) return false;
+    const std::string value = join_values(selected[0]->value, selected[1]->value);
+    if (codepoint_count(value) > 60) return false;
+    result.fact_key = selected[0]->fact + "+" + selected[1]->fact;
+    result.fact_value = value;
+    result.knowledge_source = selected[0]->source + "+" + selected[1]->source;
+    return true;
+}
+
+std::string label(const Content& content, const std::string& id) {
+    const auto found = content.labels.find(id);
+    return found == content.labels.end() ? id : found->second;
+}
+
 std::string render(const Content& content, const NpcContent& npc, const TurnResult& frame, const std::string& base_key) {
     std::string key = base_key;
     const std::string style = npc.warmth >= 60 ? "warm" : npc.warmth < 40 ? "reserved" : "neutral";
@@ -511,11 +630,18 @@ std::string render(const Content& content, const NpcContent& npc, const TurnResu
     const auto found = content.responses.find(key);
     if (found == content.responses.end()) throw std::runtime_error("missing response template group: " + key);
     const auto& templates = found->second;
-    std::string text = templates[stable_hash(frame.turn_id + frame.intent + frame.decision) % templates.size()];
+    const bool uncertain = frame.fact_value.find("不知道") != std::string::npos || frame.fact_value.find("不清楚") != std::string::npos ||
+        frame.fact_value.find("说不准") != std::string::npos || frame.fact_value.find("不能乱讲") != std::string::npos ||
+        frame.fact_value.find("没个准话") != std::string::npos;
+    const bool plain = frame.fact_key.find('+') != std::string::npos || (base_key == "ask_belief.answer" && uncertain);
+    const auto plain_template = std::find(templates.begin(), templates.end(), "{value}");
+    std::string text = plain && plain_template != templates.end()
+        ? *plain_template
+        : templates[stable_hash(frame.turn_id + frame.intent + frame.decision) % templates.size()];
     text = replace_all(std::move(text), "{name}", npc.display_name);
     text = replace_all(std::move(text), "{value}", frame.fact_value);
-    text = replace_all(std::move(text), "{activity}", frame.activity);
-    text = replace_all(std::move(text), "{location}", frame.location);
+    text = replace_all(std::move(text), "{activity}", label(content, frame.activity));
+    text = replace_all(std::move(text), "{location}", label(content, frame.location));
     if (codepoint_count(text) > static_cast<std::size_t>(content.limits.output_codepoints)) {
         const auto& fallback = content.responses.at("error.output");
         return fallback[stable_hash(frame.turn_id + "error.output") % fallback.size()];
@@ -730,9 +856,7 @@ struct Engine::Impl {
 
         const std::string text = normalize(input);
         if (text.empty()) return fail("clarify", "empty_input", "ambiguous.intent");
-        if (contains(text, "不是") || contains(text, "不要") || contains(text, "别")) {
-            return fail("unsupported", "negation", "unsupported.negation");
-        }
+        if (contains_negation(text)) return fail("unsupported", "negation", "unsupported.negation");
 
         int best_score = 0;
         bool tied = false;
@@ -750,6 +874,19 @@ struct Engine::Impl {
                 tied = true;
             }
         }
+        if (best_score == 0) {
+            for (const auto& topic : content.topic_rules) {
+                if (std::any_of(topic.keywords.begin(), topic.keywords.end(), [&](const std::string& keyword) { return contains(text, keyword); })) {
+                    result.intent = "ask_belief";
+                    best_score = 1;
+                    break;
+                }
+            }
+        }
+        if (best_score == 0 && looks_like_question(text)) {
+            result.intent = "ask_belief";
+            best_score = 1;
+        }
         if (best_score == 0) return fail("unknown", "intent", "unknown.intent");
         if (tied) {
             result.intent.clear();
@@ -763,8 +900,19 @@ struct Engine::Impl {
         if (contains(text, "昨晚")) {
             query_day = state.day - 1;
             query_slot = "evening";
-        } else if (contains(text, "昨天")) {
-            query_day = state.day - 1;
+        } else {
+            if (contains(text, "昨天")) query_day = state.day - 1;
+            const std::vector<std::pair<std::string, std::string>> time_words = {
+                {"早上", "morning"}, {"上午", "morning"}, {"下午", "afternoon"},
+                {"晚上", "evening"}, {"傍晚", "evening"}, {"夜里", "night"}, {"夜晚", "night"}
+            };
+            std::string explicit_slot;
+            for (const auto& [word, slot] : time_words) {
+                if (!contains(text, word)) continue;
+                if (!explicit_slot.empty() && explicit_slot != slot) return fail("ambiguous", "time", "ambiguous.intent");
+                explicit_slot = slot;
+            }
+            if (!explicit_slot.empty()) query_slot = explicit_slot;
         }
         if (!content.slots.empty() && std::find(content.slots.begin(), content.slots.end(), query_slot) == content.slots.end()) {
             return fail("unsupported", "time_slot", "unsupported.time");
@@ -793,25 +941,73 @@ struct Engine::Impl {
             result.activity = found->activity;
             result.location = found->location;
         } else if (result.intent == "ask_belief") {
+            if (!answer_clauses(content, npc, input, result)) {
             std::string fact;
+            int topic_score = 0;
+            int topic_matches = 0;
+            bool topic_exact = false;
+            bool topic_tied = false;
+            std::vector<std::string> tied_facts;
             for (const auto& topic : content.topic_rules) {
-                if (std::any_of(topic.keywords.begin(), topic.keywords.end(), [&](const std::string& keyword) { return contains(text, keyword); })) {
-                    if (!fact.empty() && fact != topic.fact) return fail("ambiguous", "topic", "ambiguous.intent");
+                int score = 0;
+                int matches = 0;
+                bool exact = false;
+                for (const auto& keyword : topic.keywords) {
+                    if (!contains(text, keyword)) continue;
+                    ++matches;
+                    exact = exact || text == keyword;
+                    score = std::max(score, static_cast<int>(codepoint_count(keyword)));
+                }
+                if (score == 0) continue;
+                const bool better = (exact && !topic_exact) ||
+                    (exact == topic_exact && (score > topic_score || (score == topic_score && matches > topic_matches)));
+                if (better) {
+                    topic_score = score;
+                    topic_matches = matches;
+                    topic_exact = exact;
                     fact = topic.fact;
+                    topic_tied = false;
+                    tied_facts.assign(1, topic.fact);
+                } else if (exact == topic_exact && score == topic_score && matches == topic_matches && fact != topic.fact) {
+                    topic_tied = true;
+                    tied_facts.push_back(topic.fact);
                 }
             }
-            if (fact.empty()) return fail("unknown", "topic", "unknown.belief");
-            const auto found = std::find_if(npc.beliefs.begin(), npc.beliefs.end(), [&](const Belief& belief) { return belief.fact == fact; });
-            if (found == npc.beliefs.end()) {
-                result.fact_key = fact;
-                result.status = "unknown";
-                result.decision = "no_belief";
-                result.text = render(content, definition, result, "unknown.belief");
-                return finish(std::move(next), std::move(result), input, false);
+            if (topic_tied) {
+                const bool protected_topic = std::any_of(tied_facts.begin(), tied_facts.end(), [](const std::string& id) {
+                    return id == "world_origin" || id == "future_journey";
+                });
+                if (protected_topic) return fail("ambiguous", "topic", "ambiguous.intent");
+                std::vector<const Belief*> combined;
+                for (const auto& id : tied_facts) {
+                    const auto found = std::find_if(npc.beliefs.begin(), npc.beliefs.end(), [&](const Belief& belief) { return belief.fact == id; });
+                    if (found != npc.beliefs.end()) combined.push_back(&*found);
+                    if (combined.size() == 2) break;
+                }
+                if (combined.size() == 2) {
+                    const std::string value = join_values(combined[0]->value, combined[1]->value);
+                    if (codepoint_count(value) <= 60) {
+                        result.fact_key = combined[0]->fact + "+" + combined[1]->fact;
+                        result.fact_value = value;
+                        result.knowledge_source = combined[0]->source + "+" + combined[1]->source;
+                    }
+                }
             }
-            result.fact_key = found->fact;
-            result.fact_value = found->value;
-            result.knowledge_source = found->source;
+            if (result.fact_key.empty()) {
+                if (fact.empty()) return fail("unknown", "topic", "unknown.belief");
+                const auto found = std::find_if(npc.beliefs.begin(), npc.beliefs.end(), [&](const Belief& belief) { return belief.fact == fact; });
+                if (found == npc.beliefs.end()) {
+                    result.fact_key = fact;
+                    result.status = "unknown";
+                    result.decision = "no_belief";
+                    result.text = render(content, definition, result, "unknown.belief");
+                    return finish(std::move(next), std::move(result), input, false);
+                }
+                result.fact_key = found->fact;
+                result.fact_value = found->value;
+                result.knowledge_source = found->source;
+            }
+            }
         } else if (result.intent == "request_rest") {
             if (npc.activity == "rest") {
                 result.decision = "already_rest";

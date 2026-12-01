@@ -1,0 +1,121 @@
+{
+  "agent_count": 5,
+  "call_count": 8,
+  "totals": {
+    "inputTokens": 60364,
+    "outputTokens": 76282,
+    "totalTokens": 206278,
+    "cacheReadTokens": 69632,
+    "cacheWriteTokens": 0
+  },
+  "agents": [
+    {
+      "agent": "character_author",
+      "model": "deepseek-v4.1-flash-eco",
+      "session_id": "session-4523b553-34c0-478a-ae0b-46626bfa8fc5",
+      "steps": 1,
+      "usage": {
+        "inputTokens": 6046,
+        "outputTokens": 18045,
+        "totalTokens": 28187,
+        "cacheReadTokens": 4096,
+        "cacheWriteTokens": 0
+      }
+    },
+    {
+      "agent": "integrator",
+      "model": "deepseek-v4.1-flash-eco",
+      "session_id": "session-d4d29355-8d23-4e6e-aa3f-36156d9ca349",
+      "steps": 1,
+      "usage": {
+        "inputTokens": 9175,
+        "outputTokens": 11412,
+        "totalTokens": 24683,
+        "cacheReadTokens": 4096,
+        "cacheWriteTokens": 0
+      }
+    },
+    {
+      "agent": "integrator_repair",
+      "model": "deepseek-v4.1-flash-eco",
+      "session_id": "session-d4d29355-8d23-4e6e-aa3f-36156d9ca349",
+      "steps": 1,
+      "resumed_from": "session-d4d29355-8d23-4e6e-aa3f-36156d9ca349",
+      "usage": {
+        "inputTokens": 5821,
+        "outputTokens": 4224,
+        "totalTokens": 23229,
+        "cacheReadTokens": 13184,
+        "cacheWriteTokens": 0
+      }
+    },
+    {
+      "agent": "integrator_repair_2",
+      "model": "deepseek-v4.1-flash-eco",
+      "session_id": "session-d4d29355-8d23-4e6e-aa3f-36156d9ca349",
+      "steps": 1,
+      "resumed_from": "session-d4d29355-8d23-4e6e-aa3f-36156d9ca349",
+      "usage": {
+        "inputTokens": 6026,
+        "outputTokens": 3976,
+        "totalTokens": 28946,
+        "cacheReadTokens": 18944,
+        "cacheWriteTokens": 0
+      }
+    },
+    {
+      "agent": "reviewer",
+      "model": "deepseek-v4.1-flash-eco",
+      "session_id": "session-d680ed75-ec2e-4d5d-b273-deb2937bf2ae",
+      "steps": 1,
+      "resumed_from": "session-d680ed75-ec2e-4d5d-b273-deb2937bf2ae",
+      "usage": {
+        "inputTokens": 12930,
+        "outputTokens": 19725,
+        "totalTokens": 36751,
+        "cacheReadTokens": 4096,
+        "cacheWriteTokens": 0
+      }
+    },
+    {
+      "agent": "reviewer_final",
+      "model": "deepseek-v4.1-flash-eco",
+      "session_id": "session-d680ed75-ec2e-4d5d-b273-deb2937bf2ae",
+      "steps": 1,
+      "resumed_from": "session-d680ed75-ec2e-4d5d-b273-deb2937bf2ae",
+      "usage": {
+        "inputTokens": 8530,
+        "outputTokens": 3017,
+        "totalTokens": 28571,
+        "cacheReadTokens": 17024,
+        "cacheWriteTokens": 0
+      }
+    },
+    {
+      "agent": "scenario_author",
+      "model": "deepseek-v4.1-flash-eco",
+      "session_id": "session-6ff12850-f63b-4a86-b328-b3393f751b95",
+      "steps": 1,
+      "usage": {
+        "inputTokens": 5879,
+        "outputTokens": 10291,
+        "totalTokens": 20266,
+        "cacheReadTokens": 4096,
+        "cacheWriteTokens": 0
+      }
+    },
+    {
+      "agent": "world_author",
+      "model": "deepseek-v4.1-flash-eco",
+      "session_id": "session-d0d21ffc-3137-4ca6-86e3-92f27a592935",
+      "steps": 1,
+      "usage": {
+        "inputTokens": 5957,
+        "outputTokens": 5592,
+        "totalTokens": 15645,
+        "cacheReadTokens": 4096,
+        "cacheWriteTokens": 0
+      }
+    }
+  ]
+}
